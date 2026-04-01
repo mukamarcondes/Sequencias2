@@ -1,0 +1,303 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Lotofacil Diario</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Lotofacil Diario</span>
+        <h1>Geracao automatica, comparacao diaria e historico de acertos</h1>
+        <p>
+          O sistema sincroniza o ultimo resultado oficial enquanto a pagina estiver aberta,
+          compara com a aposta do dia anterior e ja registra a nova leitura para o proximo concurso.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button id="btnSyncOfficial" class="btn btn-primary" type="button">Sincronizar Resultado</button>
+        <button id="btnAnalyze" class="btn btn-success" type="button">Gerar Nova Aposta</button>
+        <button id="btnLoadSample" class="btn btn-secondary" type="button">Carregar Base Exemplo</button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="status-grid">
+        <article class="status-card">
+          <span class="card-kicker">Monitoramento</span>
+          <strong id="liveMonitorStatus">Ativo durante o uso</strong>
+          <p id="liveMonitorMeta">Aguardando a primeira checagem oficial.</p>
+        </article>
+        <article class="status-card">
+          <span class="card-kicker">Ultimo Concurso</span>
+          <strong id="liveLastContest">-</strong>
+          <p id="liveLastContestMeta">Nenhum resultado sincronizado ainda.</p>
+        </article>
+        <article class="status-card">
+          <span class="card-kicker">Proxima Acao</span>
+          <strong id="liveNextAction">Sincronizar e gerar</strong>
+          <p id="liveNextActionMeta">O sistema compara a aposta do dia e cria a proxima previsao.</p>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="card-kicker">Base</span>
+            <h2>Historico de concursos</h2>
+          </div>
+          <label class="file-chip" for="fileInput">Importar TXT</label>
+        </div>
+
+        <textarea id="resultsInput" class="history-textarea" rows="12" placeholder="2787 - 13/04/2023 - 01 04 07 09 11 12 14 16 18 19 21 22 23 24 25"></textarea>
+        <input id="fileInput" type="file" accept=".txt,.csv" hidden>
+
+        <div class="filters-grid">
+          <label class="field">
+            <span>Qtd. maxima de concursos</span>
+            <input id="limitInput" type="number" min="10" max="5000" step="1" value="120">
+          </label>
+          <label class="field">
+            <span>Janela recente</span>
+            <input id="recentWindowInput" type="number" min="5" max="200" step="1" value="15">
+          </label>
+          <label class="field">
+            <span>Data inicial</span>
+            <input id="startDateInput" type="date">
+          </label>
+          <label class="field">
+            <span>Data final</span>
+            <input id="endDateInput" type="date">
+          </label>
+          <label class="field field-wide">
+            <span>Datas especiais</span>
+            <textarea id="specialDatesInput" rows="3" placeholder="dd/mm/aaaa, uma por linha"></textarea>
+          </label>
+          <label class="field">
+            <span>Periodo especial</span>
+            <select id="eventFilterInput">
+              <option value="all">Todos</option>
+              <option value="holidayWeek">Semanas com evento</option>
+              <option value="regularWeek">Semanas normais</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Concurso de referencia</span>
+            <input id="referenceContestInput" type="number" min="1" step="1" placeholder="Opcional">
+          </label>
+        </div>
+
+        <fieldset class="weekday-filter">
+          <legend>Dias da semana</legend>
+          <label><input type="checkbox" value="0" checked> Domingo</label>
+          <label><input type="checkbox" value="1" checked> Segunda</label>
+          <label><input type="checkbox" value="2" checked> Terca</label>
+          <label><input type="checkbox" value="3" checked> Quarta</label>
+          <label><input type="checkbox" value="4" checked> Quinta</label>
+          <label><input type="checkbox" value="5" checked> Sexta</label>
+          <label><input type="checkbox" value="6" checked> Sabado</label>
+        </fieldset>
+
+        <div class="panel-actions">
+          <button id="btnReset" class="btn btn-secondary" type="button">Limpar Filtros</button>
+          <span id="statusMessage" class="status-message">Aguardando base para analise.</span>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Comparacao</span>
+              <h2>Top 3 do Sistema x Minhas Sequencias</h2>
+            </div>
+          </div>
+          <div id="lastComparison" class="card-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Nova Previsao</span>
+              <h2>Aposta principal e Top 3 para o proximo concurso</h2>
+            </div>
+          </div>
+          <div id="finalReport" class="card-grid"></div>
+        </section>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="card-kicker">Minhas Sequencias</span>
+            <h2>Registrar minhas sequencias para comparar com o Top 3 do sistema</h2>
+          </div>
+        </div>
+        <div class="filters-grid">
+          <label class="field">
+            <span>Concurso alvo</span>
+            <input id="manualTargetContest" type="number" min="1" step="1" placeholder="Ex.: 3650">
+          </label>
+          <label class="field field-wide">
+            <span>Suas sequencias previstas</span>
+            <textarea id="manualSequencesInput" rows="4" placeholder="Uma sequencia por linha&#10;01 02 03 04 05 06 07 08 09 10 11 12 13 14 15&#10;02 04 05 06 07 09 10 11 13 14 15 18 20 22 25"></textarea>
+          </label>
+        </div>
+        <p class="input-helper">Cole de 1 a 10 sequencias com 15 numeros cada. O sistema salva todas e depois compara com o resultado oficial.</p>
+        <div class="panel-actions">
+          <button id="btnSaveManualBet" class="btn btn-secondary" type="button">Salvar Minhas Sequencias</button>
+          <span id="manualBetStatus" class="status-message">Suas sequencias previstas ficam lado a lado com o Top 3 do sistema.</span>
+        </div>
+        <div id="manualBetHistory" class="card-grid"></div>
+      </section>
+
+      <section class="metrics-grid">
+        <article class="metric-card">
+          <span id="summaryContests">0</span>
+          <p>Concursos analisados</p>
+        </article>
+        <article class="metric-card">
+          <span id="summaryDateRange">-</span>
+          <p>Janela analisada</p>
+        </article>
+        <article class="metric-card">
+          <span id="summaryStrong">-</span>
+          <p>Aposta do dia</p>
+        </article>
+        <article class="metric-card">
+          <span id="summaryTrend">-</span>
+          <p>Tendencia dominante</p>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="card-kicker">Backtest</span>
+            <h2>Performance historica e calibracao</h2>
+          </div>
+        </div>
+        <div class="filters-grid">
+          <label class="field">
+            <span>Inicio do backtest</span>
+            <input id="backtestStartDateInput" type="date">
+          </label>
+          <label class="field">
+            <span>Fim do backtest</span>
+            <input id="backtestEndDateInput" type="date">
+          </label>
+          <label class="field">
+            <span>Minimo de concursos para treino</span>
+            <input id="backtestMinTrainInput" type="number" min="20" max="300" step="1" value="30">
+          </label>
+          <label class="field">
+            <span>Perfis comparados</span>
+            <input value="Padrao + calibrados" type="text" readonly>
+          </label>
+        </div>
+        <div id="backtestSummary" class="card-grid"></div>
+        <div id="backtestCharts" class="card-grid"></div>
+      </section>
+
+      <section class="two-col">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Historico</span>
+              <h2>Previsoes e acertos</h2>
+            </div>
+          </div>
+          <div id="predictionHistory" class="card-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Automacao</span>
+              <h2>Sincronizacao e performance</h2>
+            </div>
+          </div>
+          <div id="automationSummary" class="card-grid"></div>
+        </section>
+      </section>
+
+      <section class="two-col">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Numeros fortes</span>
+              <h2>Melhores sinais individuais</h2>
+            </div>
+          </div>
+          <div id="numberHighlights" class="card-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Graficos</span>
+              <h2>Indicadores da leitura</h2>
+            </div>
+          </div>
+          <div id="chartsArea" class="card-grid"></div>
+        </section>
+      </section>
+
+      <section class="three-col">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Conjuntos</span>
+              <h2>Leituras estruturais</h2>
+            </div>
+          </div>
+          <div id="setAnalysis" class="card-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Tempo</span>
+              <h2>Padroes temporais</h2>
+            </div>
+          </div>
+          <div id="timeAnalysis" class="card-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="card-kicker">Tabela</span>
+              <h2>Analise individual 1 a 25</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Numero</th>
+                  <th>Freq. total</th>
+                  <th>Recente</th>
+                  <th>Atraso</th>
+                  <th>Media sem.</th>
+                  <th>Media mes</th>
+                  <th>Prob.</th>
+                  <th>Ciclo</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="numberTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/supabase.js"></script>
+  <script src="./index.js"></script>
+</body>
+</html>
